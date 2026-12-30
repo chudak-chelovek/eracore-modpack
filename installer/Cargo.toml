@@ -10,8 +10,9 @@ zip = "2.2"
 rfd = "0.15"
 dirs = "5.0"
 
+[target.'cfg(windows)'.build-dependencies]
+winres = "0.1"
+
 [profile.release]
-opt-level = "z"
-lto = true
-codegen-units = 1
+opt-level = "s"
 strip = true
