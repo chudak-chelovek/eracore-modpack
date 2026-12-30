@@ -1,0 +1,17 @@
+[package]
+name = "eracore-installer"
+version = "2.0.0"
+edition = "2021"
+
+[dependencies]
+eframe = "0.29"
+ureq = "2.10"
+zip = "2.2"
+rfd = "0.15"
+dirs = "5.0"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
