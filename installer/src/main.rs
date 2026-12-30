@@ -12,13 +12,11 @@ use zip::ZipArchive;
 #[cfg(target_os = "windows")]
 use std::os::windows::process::CommandExt;
 
-// ================= НАСТРОЙКИ УСТАНОВЩИКА =================
 const SERVER_TITLE: &str = "ERA CORE // УСТАНОВЩИК СБОРКИ 2.0";
-const SERVER_IP: &str = "217.65.3.28:25589";
+const SERVER_IP: &str = "play.era-core.online:25589";
 const FORGE_VERSION: &str = "1.20.1-forge-47.4.0";
 const FORGE_INSTALLER_URL: &str = concat!("https://maven.minecraftforge", ".net/net/minecraftforge/forge/1.20.1-47.4.0/forge-1.20.1-47.4.0-installer.jar");
 const GITHUB_API_LATEST: &str = concat!("https://api.github", ".com/repos/chudak-chelovek/eracore-modpack/releases/latest");
-// =========================================================
 
 #[derive(Clone)]
 struct SharedState {
@@ -52,7 +50,6 @@ impl Default for InstallerApp {
     }
 }
 
-// Умный поиск: ищет PrismLauncher / MultiMC (папки instances) или стандартный .minecraft
 fn detect_best_launcher_dir() -> PathBuf {
     if let Some(roaming) = dirs::data_dir() {
         let prism = roaming.join("PrismLauncher").join("instances");
@@ -85,7 +82,6 @@ fn detect_best_launcher_dir() -> PathBuf {
     PathBuf::from(".minecraft")
 }
 
-// Проверяет, является ли выбранный путь инстансом PrismLauncher / MultiMC (внутри или рядом с папкой instances)
 fn is_instance_based_launcher(target: &Path) -> bool {
     let s = target.to_string_lossy().to_lowercase();
     s.contains("instances") || target.join("mmc-pack.json").exists() || target.parent().map(|p| p.join("mmc-pack.json").exists()).unwrap_or(false)
@@ -105,7 +101,7 @@ fn set_progress(state: &Arc<Mutex<SharedState>>, val: f32) {
 
 fn fetch_latest_tag() -> Option<String> {
     let resp = ureq::get(GITHUB_API_LATEST)
-        .set("User-Agent", "EraCore-Updater/2.0")
+        .set("User-Agent", "EraCore-Launcher/2.0")
         .call()
         .ok()?;
     let body = resp.into_string().ok()?;
@@ -115,35 +111,9 @@ fn fetch_latest_tag() -> Option<String> {
     Some(body[start..end].to_string())
 }
 
-    #[cfg(target_os = "linux")]
-    {
-        if let Some(cfg) = dirs::config_dir() {
-            let auto_dir = cfg.join("autostart");
-            let _ = fs::create_dir_all(&auto_dir);
-            let desktop = format!(
-                "[Desktop Entry]\nType=Application\nName=EraCore Updater\nExec=\"{}\" --autostart\nX-GNOME-Autostart-enabled=true\n",
-                exe_dest.to_string_lossy()
-            );
-            let _ = fs::write(auto_dir.join("eracore-updater.desktop"), desktop);
-        }
-    }
-    #[cfg(target_os = "macos")]
-    {
-        if let Some(home) = dirs::home_dir() {
-            let agents = home.join("Library").join("LaunchAgents");
-            let _ = fs::create_dir_all(&agents);
-            let plist = format!(
-                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://apple.com\">\n<plist version=\"1.0\"><dict><key>Label</key><string>com.eracore.updater</string><key>ProgramArguments</key><array><string>{}</string><string>--autostart</string></array><key>RunAtLoad</key><true/></dict></plist>",
-                exe_dest.to_string_lossy()
-            );
-            let _ = fs::write(agents.join("com.eracore.updater.plist"), plist);
-        }
-    }
-}
-
 fn download_file(url: &str, dest: &Path, state: &Arc<Mutex<SharedState>>, start_p: f32, end_p: f32) -> Result<(), String> {
     let resp = ureq::get(url)
-        .set("User-Agent", "EraCore-Installer/2.0")
+        .set("User-Agent", "EraCore-Launcher/2.0")
         .call()
         .map_err(|e| format!("Ошибка сети: {}", e))?;
 
@@ -171,7 +141,6 @@ fn download_file(url: &str, dest: &Path, state: &Arc<Mutex<SharedState>>, start_
     }
     Ok(())
 }
-
 fn setup_prism_instance(instance_root: &Path) -> Result<PathBuf, String> {
     fs::create_dir_all(instance_root).map_err(|e| format!("Ошибка создания инстанса: {}", e))?;
     let game_dir = instance_root.join("minecraft");
@@ -201,16 +170,16 @@ fn setup_prism_instance(instance_root: &Path) -> Result<PathBuf, String> {
             "version": "1.20.1"
         },
         {
-          "cachedName": "Forge",
-          "cachedRequires": [
-              {
-                  "equals": "1.20.1",
-                  "uid": "net.minecraft"
-              }
-          ],
-          "cachedVersion": "47.4.0",
-          "uid": "net.minecraftforge",
-          "version": "47.4.0"
+            "cachedName": "Forge",
+            "cachedRequires": [
+                {
+                    "equals": "1.20.1",
+                    "uid": "net.minecraft"
+                }
+            ],
+            "cachedVersion": "47.4.0",
+            "uid": "net.minecraftforge",
+            "version": "47.4.0"
         }
     ],
     "formatVersion": 1
@@ -256,7 +225,7 @@ fn run_installation(selected_dir: PathBuf, clean_mods: bool, overwrite_options: 
             let _ = fs::remove_dir_all(mc_dir.join("versions"));
             let _ = fs::remove_dir_all(mc_dir.join("libraries"));
             let _ = fs::remove_file(mc_dir.join("launcher_profiles.json"));
-            push_log(&state, "Профиль инстанса с Forge 1.20.1 (47.3.0) настроен!");
+            push_log(&state, "Профиль инстанса с Forge 1.20.1 (47.4.0) настроен!");
         } else {
             mc_dir = selected_dir.clone();
             fs::create_dir_all(&mc_dir).map_err(|e| format!("Не удалось создать папку: {}", e))?;
@@ -294,7 +263,7 @@ fn run_installation(selected_dir: PathBuf, clean_mods: bool, overwrite_options: 
             }
         }
         set_progress(&state, 0.40);
-        // Очистка старых модов
+
         let mods_dir = mc_dir.join("mods");
         fs::create_dir_all(&mods_dir).map_err(|e| e.to_string())?;
         if clean_mods {
@@ -310,7 +279,6 @@ fn run_installation(selected_dir: PathBuf, clean_mods: bool, overwrite_options: 
         }
         set_progress(&state, 0.50);
 
-        // Скачивание и распаковка архива сборки
         let latest_tag = fetch_latest_tag().unwrap_or_else(|| "2.0.0".to_string());
         let zip_url = format!(
             concat!("https://github", ".com/chudak-chelovek/eracore-modpack/releases/download/{}/client-modpack.zip"),
@@ -342,7 +310,7 @@ fn run_installation(selected_dir: PathBuf, clean_mods: bool, overwrite_options: 
             }
         }
         let _ = fs::remove_file(&temp_zip);
-        set_progress(&state, 0.93);
+        set_progress(&state, 0.95);
 
         let vc_dir = mc_dir.join("config").join("voicechat");
         let _ = fs::create_dir_all(&vc_dir);
@@ -455,35 +423,11 @@ impl eframe::App for InstallerApp {
 }
 
 fn main() -> eframe::Result<()> {
-    let args: Vec<String> = std::env::args().collect();
-    let is_autostart = args.iter().any(|a| a == "--autostart");
-
     let app = InstallerApp::default();
-
-    if is_autostart {
-        let mc_dir = detect_best_launcher_dir();
-        let ver_path = if is_instance_based_launcher(&mc_dir) {
-            mc_dir.join("minecraft").join("eracore_version.txt")
-        } else {
-            mc_dir.join("eracore_version.txt")
-        };
-        let local_ver = fs::read_to_string(ver_path)
-            .unwrap_or_default()
-            .trim()
-            .to_string();
-
-        match fetch_latest_tag() {
-            Some(remote_ver) if !remote_ver.is_empty() && remote_ver != local_ver => {
-                push_log(&app.state, &format!("Вышло обновление сборки: {} (установлена: {})!", remote_ver, local_ver));
-                push_log(&app.state, "Нажмите «УСТАНОВИТЬ СБОРКУ», чтобы обновить моды.");
-            }
-            _ => return Ok(()),
-        }
-    }
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([600.0, 410.0])
+            .with_inner_size(egui::vec2(600.0, 410.0))
             .with_resizable(false),
         ..Default::default()
     };
