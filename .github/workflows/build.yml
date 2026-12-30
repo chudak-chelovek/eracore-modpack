@@ -43,7 +43,7 @@ jobs:
       - name: Upload to Release 2.0.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: 2.0.0
+          tag_name: installer - 1.0.0
           files: ${{ matrix.artifact }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
