@@ -1,7 +1,13 @@
-name: Build Installer
+name: Build EraCore Launcher
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'installer/**'
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -10,14 +16,17 @@ jobs:
       matrix:
         include:
           - os: windows-latest
+            target: x86_64-pc-windows-msvc
             artifact: EraCoreInstaller-Windows.exe
-            bin: target/release/eracore-installer.exe
+            bin: target/x86_64-pc-windows-msvc/release/eracore-installer.exe
           - os: macos-latest
+            target: aarch64-apple-darwin
             artifact: EraCoreInstaller-macOS
-            bin: target/release/eracore-installer
+            bin: target/aarch64-apple-darwin/release/eracore-installer
           - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
             artifact: EraCoreInstaller-Linux
-            bin: target/release/eracore-installer
+            bin: target/x86_64-unknown-linux-gnu/release/eracore-installer
 
     runs-on: ${{ matrix.os }}
 
@@ -30,10 +39,12 @@ jobs:
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
 
       - name: Build release
         working-directory: installer
-        run: cargo build --release
+        run: cargo build --release --target ${{ matrix.target }}
 
       - name: Rename binary
         run: cp installer/${{ matrix.bin }} ${{ matrix.artifact }}
@@ -53,10 +64,11 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Publish Release installer-1.0.0
+      - name: Publish Installer Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: installer-1.0.0
+          tag_name: installer-v2.1.${{ github.run_number }}
+          name: EraCore Launcher v2.1.${{ github.run_number }}
           make_latest: false
           files: dist/*
         env:
