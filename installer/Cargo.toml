@@ -1,6 +1,6 @@
 [package]
 name = "eracore-installer"
-version = "2.0.0"
+version = "2.1.0"
 edition = "2021"
 
 [dependencies]
@@ -14,5 +14,7 @@ dirs = "5.0"
 winres = "0.1"
 
 [profile.release]
-opt-level = "s"
-strip = true
+opt-level = 3
+lto = false
+codegen-units = 1
+strip = false
