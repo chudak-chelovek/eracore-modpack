@@ -114,24 +114,7 @@ fn fetch_latest_tag() -> Option<String> {
     let end = body[start..].find('"')? + start;
     Some(body[start..end].to_string())
 }
-fn register_autostart(exe_dest: &Path) {
-    #[cfg(target_os = "windows")]
-    {
-        let cmd = format!("\"{}\" --autostart", exe_dest.to_string_lossy());
-        let _ = Command::new("reg")
-            .args([
-                "add",
-                r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
-                "/v",
-                "EraCoreUpdater",
-                "/t",
-                "REG_SZ",
-                "/d",
-                &cmd,
-                "/f",
-            ])
-            .output();
-    }
+
     #[cfg(target_os = "linux")]
     {
         if let Some(cfg) = dirs::config_dir() {
@@ -371,15 +354,6 @@ fn run_installation(selected_dir: PathBuf, clean_mods: bool, overwrite_options: 
             mc_dir.join("SERVER_IP.txt"),
             format!("IP сервера: {}\nВерсия в лаунчере: {}\n", SERVER_IP, FORGE_VERSION),
         );
-
-        if let Ok(curr_exe) = std::env::current_exe() {
-            let updater_name = if cfg!(target_os = "windows") { "eracore_updater.exe" } else { "eracore_updater" };
-            let dest_exe = mc_dir.join(updater_name);
-            if curr_exe != dest_exe {
-                let _ = fs::copy(&curr_exe, &dest_exe);
-            }
-            register_autostart(&dest_exe);
-        }
 
         set_progress(&state, 1.0);
         if is_instance {
